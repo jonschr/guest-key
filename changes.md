@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.3 — 2026-12-04
+
+- Expand `post acf list/get/validate/update` from text-only values to standard ACF value fields, including URLs, numbers, choices, image/file/gallery, references, groups, repeaters, flexible content and clones. Preserve ACF form authorization, native validation, attachment restrictions and save hooks; verify child storage and deletions.
+- Support applicable ACF fields on attachments, and document individual gallery-image replacement and native media alt-text/caption editing. Conditional display logic is not treated as a permission denial. Generic metadata writes retain ACF protection.
+
 ## 0.3.2 — 2026-11-20
 
 - Add `post acf list/get/validate/update` and the `guest-key/manage-acf-fields` ability for applicable top-level ACF text fields using ACF form restrictions, preparation, validation and save hooks. Require ACF 6.8.11+, preserve public REST settings and reject unsupported fields.

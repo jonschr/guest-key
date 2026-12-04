@@ -13,6 +13,7 @@ $call = static function ( $action, $key = null, $value = null ) use ( &$id ) {
 	return wp_get_ability( 'guest-key/manage-acf-fields' )->execute( $args );
 };
 $deny = static function () { return false; };
+$url_validation = static function ( $valid, $value ) { return 'https://example.org/denied' === $value ? 'Source URL rejected.' : $valid; };
 $validation = static function ( $valid, $value ) { return 'bad' === $value ? 'Choose a different statistic.' : $valid; };
 $deny_post = static function ( $caps, $cap, $user, $args ) use ( &$id ) { return 'edit_post' === $cap && (int) ( $args[0] ?? 0 ) === $id ? array( 'do_not_allow' ) : $caps; };
 $allowed = static function () { return array(); };
@@ -25,6 +26,8 @@ acf_add_local_field_group( array( 'key' => 'group_gk_acf_test', 'title' => 'Gues
 	'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) ),
 	'fields' => array(
 		array( 'key' => 'field_gk_stat', 'name' => 'gk_acf_stat', 'label' => 'Statistic', 'type' => 'text', 'required' => 1, 'maxlength' => 100 ),
+		array( 'key' => 'field_gk_url', 'name' => 'gk_acf_url', 'label' => 'Source URL', 'type' => 'url' ),
+		array( 'key' => 'field_gk_required_url', 'name' => 'gk_acf_required_url', 'label' => 'Required URL', 'type' => 'url', 'required' => 1 ),
 		array( 'key' => 'field_gk_hidden', 'name' => 'gk_acf_hidden', 'label' => 'Hidden', 'type' => 'text' ),
 		array( 'key' => 'field_gk_readonly', 'name' => 'gk_acf_readonly', 'label' => 'Readonly', 'type' => 'text', 'readonly' => 1 ),
 		array( 'key' => 'field_gk_complex', 'name' => 'gk_acf_complex', 'label' => 'Complex', 'type' => 'group', 'sub_fields' => array() ),
@@ -38,6 +41,36 @@ try {
 	$id = wp_insert_post( array( 'post_title' => 'Temporary Guest Key ACF fixture', 'post_status' => 'draft' ) );
 	$list = $call( 'list' );
 	$assert( ! is_wp_error( $list ) && in_array( 'field_gk_stat', array_column( $list, 'field_key' ), true ) && ! in_array( 'field_gk_hidden', array_column( $list, 'field_key' ), true ), 'Discovery includes applicable fields and honors prepare_field hiding' );
+	$url_field = array_values( array_filter( $list, static function ( $field ) { return 'field_gk_url' === $field['field_key']; } ) )[0];
+	$assert( 'url' === $url_field['type'] && $url_field['can_edit'], 'Discovery exposes URL fields as editable' );
+	$url = 'https://example.org/source?one=1&two=two%20words#clipping';
+	$assert( ! is_wp_error( $call( 'validate', 'field_gk_url', $url ) ) && ! metadata_exists( 'post', $id, 'gk_acf_url' ), 'URL validation succeeds without writing' );
+	$r = $call( 'update', 'field_gk_url', $url );
+	$assert( ! is_wp_error( $r ) && $url === $r['value'] && 'field_gk_url' === get_post_meta( $id, '_gk_acf_url', true ), 'ACF saves URL values and stable field references' );
+	$read = $call( 'get', 'field_gk_url' );
+	$assert( $url === $read['value'] && $url === get_field( 'field_gk_url', $id ), 'URL readback agrees with the editor value' );
+	foreach ( array( 'validate', 'update' ) as $action ) {
+		$r = $call( $action, 'field_gk_url', 'not a URL' );
+		$assert( is_wp_error( $r ) && 'guest_key_acf_validation' === $r->get_error_code() && ! empty( $r->get_error_data()['errors'] ) && $url === get_field( 'field_gk_url', $id ), 'ACF URL validation rejects malformed values without saving: ' . $action );
+	}
+	$assert( is_wp_error( $call( 'update', 'field_gk_required_url', '' ) ) && ! metadata_exists( 'post', $id, 'gk_acf_required_url' ), 'Required URL fields reject empty values' );
+	$native = wp_get_ability( 'guest-key/save-post' )->execute( array( 'id' => $id, 'meta' => array( 'gk_acf_url' => 'https://example.org/bypass' ) ) );
+	$assert( is_wp_error( $native ) && 'post acf update' === $native->get_error_data()['required_pathway'] && $url === get_field( 'field_gk_url', $id ), 'Combined post save cannot bypass the ACF URL metadata guard' );
+	add_filter( 'acf/form/post/allowed_field_keys', $allowed );
+	$assert( is_wp_error( $call( 'update', 'field_gk_url', $url ) ), 'URL saves obey ACF allowed-field authorization' );
+	remove_filter( 'acf/form/post/allowed_field_keys', $allowed );
+	add_filter( 'map_meta_cap', $deny_post, 99, 4 );
+	$assert( is_wp_error( $call( 'update', 'field_gk_url', $url ) ), 'URL saves obey post authorization' );
+	remove_filter( 'map_meta_cap', $deny_post, 99 );
+	add_filter( 'acf/validate_value/key=field_gk_url', $url_validation, 10, 2 );
+	$assert( is_wp_error( $call( 'update', 'field_gk_url', 'https://example.org/denied' ) ), 'URL saves retain custom ACF validation' );
+	remove_filter( 'acf/validate_value/key=field_gk_url', $url_validation );
+	add_filter( 'acf/update_value/key=field_gk_url', $transform );
+	$r = $call( 'update', 'field_gk_url', $url );
+	$assert( ! is_wp_error( $r ) && strtoupper( $url ) === $r['value'], 'URL saves preserve field-specific ACF update hooks' );
+	remove_filter( 'acf/update_value/key=field_gk_url', $transform );
+	$assert( ! is_wp_error( $call( 'update', 'field_gk_url', '//example.org/source' ) ), 'Protocol-relative URLs retain native ACF validation behavior' );
+	$assert( ! is_wp_error( $call( 'update', 'field_gk_url', '' ) ) && '' === get_field( 'field_gk_url', $id, false ), 'Optional URL fields can be cleared' );
 	$r = $call( 'update', 'field_gk_stat', '98%' );
 	$assert( ! is_wp_error( $r ) && '98%' === $r['value'] && 'field_gk_stat' === get_post_meta( $id, '_gk_acf_stat', true ), 'ACF saves the text value and stable field reference' );
 	$read = $call( 'get', 'field_gk_stat' );
@@ -49,7 +82,8 @@ try {
 		$assert( is_wp_error( $r ) && 'guest_key_acf_validation' === $r->get_error_code() && ! empty( $r->get_error_data()['errors'] ) && '98%' === get_field( 'field_gk_stat', $id ), 'Required, custom and type validation reject without saving' );
 	}
 	$assert( ! is_wp_error( $call( 'validate', 'field_gk_stat', '99%' ) ) && '98%' === get_field( 'field_gk_stat', $id ), 'Validate-only runs without writing' );
-	foreach ( array( 'field_gk_unknown', 'field_gk_other', 'field_gk_hidden', 'field_gk_readonly', 'field_gk_complex', 'field_gk_conditional' ) as $key ) { $assert( is_wp_error( $call( 'update', $key, 'denied' ) ), 'Rejects unknown, mismatched, hidden or unsupported field: ' . $key ); }
+	foreach ( array( 'field_gk_unknown', 'field_gk_other', 'field_gk_hidden', 'field_gk_readonly', 'field_gk_complex' ) as $key ) { $assert( is_wp_error( $call( 'update', $key, 'denied' ) ), 'Rejects unknown, mismatched, hidden or unsupported field: ' . $key ); }
+	$assert( ! is_wp_error( $call( 'update', 'field_gk_conditional', 'Allowed by native ACF' ) ), 'Conditional display logic is not treated as an authorization denial' );
 	add_filter( 'acf/form/post/allowed_field_keys', $allowed );
 	$assert( is_wp_error( $call( 'update', 'field_gk_stat', 'denied' ) ), 'Native ACF allowed-field filter can deny a save' );
 	remove_filter( 'acf/form/post/allowed_field_keys', $allowed );
@@ -91,6 +125,8 @@ try {
 	remove_filter( 'update_post_metadata', $block_write );
 	remove_filter( 'sanitize_post_meta_gk_acf_stat_for_post', $sanitize );
 	remove_filter( 'acf/update_value/key=field_gk_stat', $transform );
+	remove_filter( 'acf/update_value/key=field_gk_url', $transform );
+	remove_filter( 'acf/validate_value/key=field_gk_url', $url_validation );
 	remove_action( 'acf/validate_save_post', $global_validation, 20 );
 	remove_filter( 'acf/prepare_field/key=field_gk_hidden', $deny );
 	remove_filter( 'acf/validate_value/key=field_gk_stat', $validation );
