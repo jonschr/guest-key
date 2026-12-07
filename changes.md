@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.4 — 2026-12-07
+
+- Allow existing and newly created administrator application passwords to discover and use Guest Key REST and MCP tools without a temporary grant or enabled shared access. Native WordPress permissions and credential revocation apply.
+- Keep the managed MCP Adapter available after temporary-key expiry or revocation. Preserve expiry, site scope and access restrictions for Guest Key-issued passwords; temporary browser sign-in still requires a Guest Key-issued password.
+- Document regular application-password connection URLs and the distinction between native password revocation and temporary Guest Key revocation.
+
 ## 0.3.3 — 2026-12-04
 
 - Expand `post acf list/get/validate/update` from text-only values to standard ACF value fields, including URLs, numbers, choices, image/file/gallery, references, groups, repeaters, flexible content and clones. Preserve ACF form authorization, native validation, attachment restrictions and save hooks; verify child storage and deletions.

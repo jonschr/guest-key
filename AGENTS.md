@@ -10,7 +10,9 @@
 
 ## Free-edition access policy
 
-Access and toolbar visibility are site scoped. The installing WordPress administrator starts as the protected controller; an explicit ownership transfer changes the protected controller. Fresh activation records the installer as controller and initially enables only them. Everyone using Guest Key, including the controller, must retain the WordPress administrator role on the current site.
+Regular WordPress application passwords belonging to eligible administrators may use Guest Key REST tooling and MCP without a temporary grant or enabled shared access. Their native lifetime and permissions apply; Guest Key expiry and revocation govern only Guest Key-issued passwords. Temporary browser sign-in remains restricted to Guest Key-issued passwords. Keep the managed MCP Adapter available when temporary grants expire or are revoked.
+
+Temporary access and toolbar visibility are site scoped. The installing WordPress administrator starts as the protected controller; an explicit ownership transfer changes the protected controller. Fresh activation records the installer as controller and initially enables only them. Everyone using Guest Key, including the controller, must retain the WordPress administrator role on the current site.
 
 The controller and administrators with enabled shared access may grant and revoke access for other administrators or themselves, but never revoke the controller. Access-list changes require a normal administrator session; temporary Guest Key API and browser sessions must not change access grants. Hidden administrators see a controller-contact message, without payment or license entry. Keep the Plugins list and recovery page available.
 

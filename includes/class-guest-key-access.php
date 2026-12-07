@@ -163,11 +163,6 @@ final class Guest_Key_Access {
 				return new WP_Error( 'guest_key_schedule', __( 'WordPress could not schedule access cleanup. Please retry.', 'guest-key' ) );
 			}
 			$user = get_userdata( $user_id );
-			if ( $old && (int) $old['blog_id'] !== get_current_blog_id() ) {
-				switch_to_blog( $old['blog_id'] );
-				Guest_Key_Dependency::maybe_disable();
-				restore_current_blog();
-			}
 			$expires = gmdate( 'c', $grant['expires'] );
 			try { $ready = Guest_Key_Dependency::ensure(); }
 			catch ( Throwable $error ) { $ready = new WP_Error( 'guest_key_adapter_setup', $error->getMessage() ); }
@@ -257,12 +252,6 @@ final class Guest_Key_Access {
 			self::clear_schedule( $user_id, $grant );
 		}
 		delete_user_meta( $user_id, self::META );
-		if ( $grant && (int) $grant['blog_id'] !== get_current_blog_id() ) {
-			switch_to_blog( $grant['blog_id'] );
-			Guest_Key_Dependency::maybe_disable();
-			restore_current_blog();
-		}
-		Guest_Key_Dependency::maybe_disable();
 		return true;
 	}
 
@@ -330,11 +319,17 @@ final class Guest_Key_Access {
 	}
 
 	public static function can_connect() {
-		// Authorization belongs here, where WordPress has established the current user.
-		$grant = self::grant( get_current_user_id() );
-		return self::administrator() && Guest_Key_Site_Access::allowed( get_current_user_id() ) && $grant && $grant['expires'] > time()
+		// Regular administrator passwords use native authorization, without a temporary grant.
+		$user_id = get_current_user_id();
+		$uuid = rest_get_authenticated_app_password();
+		if ( ! self::administrator( $user_id ) || ! $uuid ) { return false; }
+		$item = WP_Application_Passwords::get_user_application_password( $user_id, $uuid );
+		if ( ! $item ) { return false; }
+		if ( self::APP_ID !== ( $item['app_id'] ?? '' ) ) { return true; }
+		$grant = self::grant( $user_id );
+		return Guest_Key_Site_Access::allowed( $user_id ) && $grant && $grant['expires'] > time()
 			&& (int) $grant['blog_id'] === get_current_blog_id()
-			&& $grant['uuid'] === rest_get_authenticated_app_password();
+			&& $grant['uuid'] === $uuid;
 	}
 
 	public static function browser_request() {

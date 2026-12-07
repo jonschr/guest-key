@@ -207,7 +207,7 @@ try {
 	$assert( in_array( $r['status'], array( 401, 403 ), true ), 'Anonymous source access is rejected' );
 	$regular = WP_Application_Passwords::create_new_application_password( $uid, array( 'name' => 'Filesystem unrelated credential test' ) );
 	$r = $http( 'files/read', array( 'path' => $relative . '/example.php' ), array( 'username' => $key['username'], 'password' => $regular[0] ) );
-	$assert( 403 === $r['status'], 'An unrelated administrator application password cannot use Guest Key source endpoints' );
+	$assert( 200 === $r['status'], 'A regular administrator application password can use Guest Key source endpoints' );
 	$r = $http( 'files/read', array( 'path' => $relative . '/example.php' ), $key, 'POST' );
 	$assert( in_array( $r['status'], array( 404, 405 ), true ) && $hash === hash_file( 'sha256', $fixture . '/example.php' ), 'Filesystem endpoints expose no write method' );
 	get_userdata( $uid )->set_role( 'subscriber' );

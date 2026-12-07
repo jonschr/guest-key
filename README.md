@@ -8,6 +8,8 @@ Get your AI agent working on your WordPress site in one click, for free. Guest K
 
 Click **Copy Guest Key**, paste the connection details into your AI agent, and get to work. Your agent can connect through native WordPress REST commands, an optional MCP endpoint, or a temporary browser sign-in. Use an agent that supports one of those methods; no particular AI provider or app is required.
 
+Existing and newly created WordPress application passwords belonging to eligible administrators can also use Guest Key’s REST tools and optional MCP endpoint. Authenticate with HTTP Basic using the WordPress username and application password. Start with `GET /wp-json/guest-key/v1/help`; send commands to `POST /wp-json/guest-key/v1/run`, or connect an MCP client to `/wp-json/guest-key/v1/mcp`. These passwords retain their normal WordPress permissions and lifetime; Guest Key’s timer, revoke button, and temporary-access list do not manage them. Revoke them through WordPress’s application-password settings. Temporary browser sign-in still requires a Guest Key-issued password.
+
 AI task traffic travels directly between your agent and your website. The free edition adds no telemetry, phone-home statistics, or provider licensing requests.
 
 ## Give access a clear finish line
@@ -28,7 +30,7 @@ Use native, editable WordPress blocks for page content, with limited HTML except
 
 Work that requires writing code files should generally happen locally with a website professional, testing and an independent recovery route. A live-site outage can cut off an agent’s access before it can repair the problem.
 
-## Choose who can use it
+## Choose who can issue temporary access
 
 The installing administrator starts as the protected owner. Fresh activation records that administrator and initially enables only them. Everyone using Guest Key, including the controller, must have the WordPress administrator role on the current site.
 

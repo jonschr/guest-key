@@ -71,6 +71,26 @@ try {
 	remove_filter( 'wp_is_application_passwords_available_for_user', '__return_false' );
 	$regular = WP_Application_Passwords::create_new_application_password( $uid, array( 'name' => 'Guest Key unrelated-password test' ) );
 	guest_key_assert( ! is_wp_error( $regular ), 'Create an unrelated credential for isolation testing' );
+	$other = array( 'username' => get_userdata( $uid )->user_login, 'password' => $regular[0] );
+	$state = get_option( Guest_Key_Site_Access::OPTION );
+	$state['users'] = array_values( array_diff( $state['users'], array( $uid ) ) );
+	update_option( Guest_Key_Site_Access::OPTION, $state, false );
+	guest_key_assert( ! Guest_Key_Site_Access::allowed( $uid ) && ! Guest_Key_Access::grant( $uid ), 'Regular credential test starts without enabled temporary access or a grant' );
+	guest_key_assert( ! is_wp_error( Guest_Key_Dependency::ensure() ), 'Prepare the optional MCP Adapter for regular-password tests' );
+	$result = guest_key_http( $other, $init );
+	guest_key_assert( 200 === $result['status'] && isset( $result['body']['result']['serverInfo'] ), 'An existing administrator password connects without Guest Key setup' );
+	$regular_session = $result['session'];
+	$result = guest_key_http( $other, array( 'jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list' ), $regular_session );
+	guest_key_assert( array( 'guest-key-help', 'guest-key-run' ) === array_column( $result['body']['result']['tools'] ?? array(), 'name' ), 'Regular administrator passwords discover MCP tools' );
+	$echo = array( 'commands' => array( array( 'command' => 'ability run', 'input' => array( 'name' => 'guest-key-test/private-echo', 'input' => array( 'message' => 'Regular credential works' ) ) ) ) );
+	$result = guest_key_http( $other, array( 'jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => array( 'name' => 'guest-key-run', 'arguments' => $echo ) ), $regular_session );
+	guest_key_assert( 200 === $result['status'] && ! empty( $result['body']['result']['structuredContent']['ok'] ), 'Regular administrator passwords execute MCP tools' );
+	$result = guest_key_http( $other, $echo, '', rest_url( 'guest-key/v1/run' ) );
+	guest_key_assert( 200 === $result['status'] && ! empty( $result['body']['ok'] ) && false !== strpos( wp_json_encode( $result['body'] ), 'Regular credential works' ), 'Regular administrator passwords execute REST commands' );
+	get_userdata( $uid )->set_role( 'editor' );
+	$result = guest_key_http( $other, $init );
+	guest_key_assert( 403 === $result['status'], 'An application password loses tooling access when its user is no longer an administrator' );
+	get_userdata( $uid )->set_role( 'administrator' );
 	$first = guest_key_test_enabled_create( $uid );
 	guest_key_assert( ! is_wp_error( $first ), 'Issue temporary access' );
 	$first_grant = Guest_Key_Access::grant( $uid );
@@ -102,7 +122,7 @@ try {
 	guest_key_assert( 403 === $result['status'], 'Guest Key password cannot mint credentials through core REST (HTTP ' . $result['status'] . ')' );
 	$other = array( 'username' => get_userdata( $uid )->user_login, 'password' => $regular[0] );
 	$result = guest_key_http( $other, $init );
-	guest_key_assert( 403 === $result['status'], 'Unrelated application passwords cannot enter Guest Key MCP' );
+	guest_key_assert( 200 === $result['status'] && isset( $result['body']['result']['serverInfo'] ), 'Regular administrator application passwords can enter Guest Key MCP' );
 	$result = guest_key_http( null, $init );
 	guest_key_assert( in_array( $result['status'], array( 401, 403 ), true ), 'Anonymous MCP access is denied' );
 	$expired = $second_grant;
@@ -112,11 +132,18 @@ try {
 	guest_key_assert( 401 === $result['status'], 'Expired credentials fail before cron runs, including an existing MCP session' );
 	Guest_Key_Access::expire( $uid, $second_grant['uuid'] );
 	guest_key_assert( ! Guest_Key_Access::grant( $uid ), 'Expiry deletes the grant' );
-	$needed = array_filter( $other_grants, static function ( $grant ) { return $grant['expires'] > time() && (int) $grant['blog_id'] === get_current_blog_id(); } );
-	guest_key_assert( ( ! Guest_Key_Dependency::managed() || (bool) $needed ) === is_plugin_active( Guest_Key_Dependency::PLUGIN ), 'Expiry preserves independently managed adapters and active grants' );
+	guest_key_assert( is_plugin_active( Guest_Key_Dependency::PLUGIN ), 'Expiry keeps MCP available for regular administrator passwords' );
+	$result = guest_key_http( $other, $init );
+	guest_key_assert( 200 === $result['status'], 'Regular administrator passwords still connect after temporary access expires' );
 	guest_key_assert( null !== WP_Application_Passwords::get_user_application_password( $uid, $regular[1]['uuid'] ), 'Unrelated application passwords survive rotation and expiry' );
 	$third = guest_key_test_enabled_create( $uid );
-	guest_key_assert( ! is_wp_error( $third ) && is_plugin_active( Guest_Key_Dependency::PLUGIN ), 'Creating access re-enables the adapter' );
+	guest_key_assert( ! is_wp_error( $third ) && is_plugin_active( Guest_Key_Dependency::PLUGIN ), 'Creating temporary access preserves adapter availability' );
+	Guest_Key_Access::revoke( $uid );
+	$result = guest_key_http( $other, $init );
+	guest_key_assert( 200 === $result['status'], 'Revoking temporary access leaves regular administrator MCP access available' );
+	WP_Application_Passwords::delete_application_password( $uid, $regular[1]['uuid'] );
+	$result = guest_key_http( $other, $init );
+	guest_key_assert( 401 === $result['status'], 'Native WordPress password revocation denies subsequent MCP requests' );
 	delete_option( 'guest_key_adapter_managed' );
 	Guest_Key_Access::revoke( $uid );
 	guest_key_assert( is_plugin_active( Guest_Key_Dependency::PLUGIN ), 'Revocation preserves an independently managed adapter' );
@@ -137,6 +164,8 @@ try {
 	}
 	if ( $adapter_was_active ) {
 		Guest_Key_Dependency::ensure();
+	} elseif ( is_plugin_active( Guest_Key_Dependency::PLUGIN ) ) {
+		deactivate_plugins( Guest_Key_Dependency::PLUGIN );
 	}
 	if ( $managed ) {
 		update_option( 'guest_key_adapter_managed', $managed, false );

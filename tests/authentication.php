@@ -199,7 +199,25 @@ try {
 	$regular = WP_Application_Passwords::create_new_application_password( $uid, array( 'name' => 'Unrelated regression password' ) );
 	$assert( ! is_wp_error( $regular ), 'Create an unrelated application password' );
 	$reset( $regular[0] );
-	$assert( get_current_user_id() === $uid && ! Guest_Key_Access::can_connect() && ! Guest_Key_Access::is_guest_request( $uid ) && current_user_can( 'create_app_password', $uid ) && current_user_can( 'edit_plugins' ), 'Unrelated passwords retain their ordinary permissions and cannot enter Guest Key MCP' );
+	$assert( get_current_user_id() === $uid && Guest_Key_Access::can_connect() && ! Guest_Key_Access::is_guest_request( $uid ) && current_user_can( 'create_app_password', $uid ) && current_user_can( 'edit_plugins' ), 'Regular administrator passwords can connect with their ordinary permissions alongside an existing Guest Key grant' );
+	$assert( is_wp_error( Guest_Key_Browser::create_session( $uid ) ), 'Regular passwords cannot borrow an existing grant to create a temporary browser session' );
+	$previous_page = $GLOBALS['pagenow'];
+	$GLOBALS['pagenow'] = 'wp-login.php';
+	$_GET['action'] = Guest_Key_Browser::ACTION;
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	$_SERVER['HTTPS'] = 'on';
+	$browser = Guest_Key_Browser::authenticate( get_userdata( $uid )->user_login, $regular[0] );
+	$GLOBALS['pagenow'] = $previous_page;
+	$assert( is_wp_error( $browser ) && 'guest_key_browser_invalid' === $browser->get_error_code(), 'Temporary browser sign-in rejects a regular password even with an existing grant' );
+	delete_user_meta( $uid, Guest_Key_Access::META );
+	delete_option( Guest_Key_Site_Access::OPTION );
+	$reset( $regular[0] );
+	$assert( get_current_user_id() === $uid && Guest_Key_Access::can_connect(), 'Regular passwords connect without a grant or Guest Key site setup' );
+	$assert( is_wp_error( Guest_Key_Browser::create_session( $uid ) ), 'Regular passwords cannot create temporary browser sessions without a grant' );
+	$GLOBALS['wp_rest_application_password_uuid'] = null;
+	$assert( ! Guest_Key_Access::can_connect(), 'An administrator identity without an authenticated application password cannot connect' );
+	$reset( 'invalid-password' );
+	$assert( 0 === get_current_user_id() && ! Guest_Key_Access::can_connect(), 'An invalid application password cannot connect' );
 } finally {
 	unregister_post_meta( 'post', '_gk_transport_denied' );
 	remove_filter( 'map_meta_cap', $cap_filter );

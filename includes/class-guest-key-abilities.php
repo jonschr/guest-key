@@ -32,7 +32,7 @@ final class Guest_Key_Abilities {
 		$tools = array( 'guest-key/help', 'guest-key/run' );
 		$adapter->create_server(
 			'guest-key', 'guest-key/v1', 'mcp', 'Guest Key',
-			'Temporary administrator access to all registered WordPress abilities.',
+			'Administrator access to registered WordPress abilities using application passwords.',
 			GUEST_KEY_VERSION, array( \WP\MCP\Transport\HttpTransport::class ),
 			null, null, $tools, array(), array(), array( 'Guest_Key_Access', 'can_connect' )
 		);

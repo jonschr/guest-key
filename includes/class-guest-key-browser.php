@@ -148,7 +148,7 @@ final class Guest_Key_Browser {
 		if ( ! $user instanceof WP_User ) { return new WP_Error( 'guest_key_browser_invalid', __( 'This Guest Key is invalid, expired, or revoked.', 'guest-key' ) ); }
 		wp_set_current_user( $user->ID );
 		$grant = Guest_Key_Access::grant( $user->ID );
-		if ( ! Guest_Key_Access::can_connect() || ! $grant || (int) $grant['network_id'] !== get_current_network_id() ) {
+		if ( ! Guest_Key_Access::is_guest_request( $user->ID ) || ! Guest_Key_Access::can_connect() || ! $grant || (int) $grant['network_id'] !== get_current_network_id() ) {
 			wp_set_current_user( $original_user );
 			return new WP_Error( 'guest_key_browser_invalid', __( 'Use an active Guest Key issued by an administrator on this site.', 'guest-key' ) );
 		}
@@ -157,7 +157,7 @@ final class Guest_Key_Browser {
 
 	public static function create_session( $user_id ) {
 		$grant = Guest_Key_Access::grant( $user_id );
-		if ( get_current_user_id() !== (int) $user_id || ! Guest_Key_Access::can_connect() ) {
+		if ( get_current_user_id() !== (int) $user_id || ! Guest_Key_Access::is_guest_request( $user_id ) || ! Guest_Key_Access::can_connect() ) {
 			return new WP_Error( 'guest_key_browser_invalid', __( 'An authenticated Guest Key is required.', 'guest-key' ) );
 		}
 		$manager = WP_Session_Tokens::get_instance( $user_id );

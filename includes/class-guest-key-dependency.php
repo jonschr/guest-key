@@ -152,6 +152,7 @@ final class Guest_Key_Dependency {
 		return true;
 	}
 
+	/** Deactivation cleanup only; MCP remains available between temporary grants. */
 	public static function maybe_disable() {
 		$network_wide = is_multisite() && (bool) get_site_option( 'guest_key_adapter_network_managed' );
 		if ( ! self::managed() ) {
@@ -169,6 +170,6 @@ final class Guest_Key_Dependency {
 		} finally {
 			self::$changing = false;
 		}
-		// Keep ownership so the next toolbar click can re-enable the adapter.
+		// Keep ownership for the next activation.
 	}
 }
