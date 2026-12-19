@@ -26,7 +26,9 @@ There is no direct file-writing tool, shell, or SQL console. Your agent can insp
 
 Temporary Guest Key credentials and browser sessions cannot install, update, delete, activate or deactivate plugins, switch or modify themes, update WordPress core, or change the access duration. Media uploads remain available. Normal administrator sessions retain site maintenance and MCP Adapter setup. These restrictions govern supported WordPress operations; they do not sandbox arbitrary third-party plugin code.
 
-Use native, editable WordPress blocks for page content, with limited HTML exceptions and the theme’s design tokens. The optional Block Runner skill can help with Gutenberg work; agents without skills or local tooling can follow the bundled Markdown guidance and use native block markup through supported WordPress operations.
+Use native, editable WordPress blocks for page content, with limited HTML exceptions and the theme’s design tokens. Before writing blocks, your AI agent should check for the [Block Runner skill](https://github.com/humanmade/block-runner) and use it when available. If it is missing, we strongly recommend installing it to help generate and validate editable block markup. Installation remains optional; agents without skills or local tooling can follow the bundled Markdown guidance and native block checks.
+
+If ordinary body text, headings, links or buttons need the same styling corrections repeatedly, update the underlying theme or shared style defaults to enforce consistency across existing pages and future content. Your AI agent should recommend that shared fix, explain its sitewide scope, and inspect existing overrides before adding more individual styles. Theme code changes require local development and a reviewed deployment; supported shared-style settings can use the authorized WordPress workflow.
 
 Work that requires writing code files should generally happen locally with a website professional, testing and an independent recovery route. A live-site outage can cut off an agent’s access before it can repair the problem.
 

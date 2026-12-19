@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.5 — 2026-12-19
+
+- Check for the Block Runner skill before block writes, use it when installed, and strongly recommend installation only when missing. Keep installation optional and respect prior declines.
+- Recommend updating the underlying theme or shared style defaults when body text, headings, links, buttons or spacing need repeated corrections. Explain sitewide scope and preserve intentional overrides.
+- Verify existing pages and newly inserted unstyled content, and review block-validation warnings and Custom HTML fallbacks before saving.
+
 ## 0.3.4 — 2026-12-07
 
 - Allow existing and newly created administrator application passwords to discover and use Guest Key REST and MCP tools without a temporary grant or enabled shared access. Native WordPress permissions and credential revocation apply.

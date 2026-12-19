@@ -2,6 +2,8 @@
 
 Read the existing theme and user presets first and reuse their named tokens for layout and content changes. If suitable tokens are absent or cannot be inspected, tell the user before proposing new values; do not silently invent a separate design system. Keep a compact set of named decisions for type, colors, spacing, content widths, borders and component states. Reuse them across pages. The values below are design starting points, not accessibility rules or universal requirements.
 
+Repeated corrections to ordinary body text, headings, links, buttons or spacing indicate a shared-default problem. Recommend updating the underlying theme or shared style system before adding more per-block or per-page overrides. Keep sitewide changes within the agreed scope, inspect existing overrides, and verify both representative pages and newly inserted unstyled content. See `wordpress` for implementation and access limits.
+
 ## Typography
 
 Choose type for the subject and the content it must carry. An expressive display face can give headings character; body text needs comfortable reading at actual sizes. One family with useful weights may be enough. Add a second only when the contrast serves a purpose. Check that available fonts include the needed characters and weights, and avoid unnecessary downloads.

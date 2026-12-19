@@ -12,6 +12,14 @@ A small raw HTML block can be justified inside an otherwise editable page when n
 
 For new layouts and content changes, inspect the active theme and effective user/global styles first. Reuse existing named color, typography, spacing and width tokens, or the builder's equivalent presets. Do not invent a parallel palette, font scale or spacing system for one page. If no suitable tokens exist, or your tools cannot inspect them, tell the user which is missing or unverified before proposing new values. Recommend a website professional when establishing or repairing shared styles requires expertise beyond the current task.
 
+## Fix repeated styling in the theme
+
+If you find yourself repeatedly setting or correcting ordinary body text, headings, links, buttons or paragraph spacing across blocks or pages, stop adding individual overrides and tell the user that the underlying theme or shared style system should be updated to enforce consistency. For example: “We keep correcting the same heading and body-text styles. I recommend updating the theme's shared defaults so existing pages and future content stay consistent.” Treat this as a shared design issue even if the current request covers only one page. Explain the proposed scope; a request to edit one page does not authorize a sitewide redesign.
+
+For block themes, put shared defaults in the supported Global Styles controls or, when code development is in scope, the theme's `theme.json`. For classic themes and builders, use their shared typography and component settings or maintained theme styles. Inspect effective user styles and existing block/page overrides first: saved styles can override theme defaults. Review redundant overrides individually after the shared fix; preserve intentional exceptions. Avoid accumulating page CSS, repeated inline values or competing rules to patch the same default. Theme file changes belong in local development with a reviewed deployment; temporary Guest Key access cannot modify theme packages. If the available access cannot update the shared source, explain the limitation and recommend the appropriate administrator or professional handoff.
+
+Verify representative existing pages and newly inserted paragraphs, headings, links and buttons without individual styling. Check editor and frontend results at desktop and mobile widths. A shared fix should improve inheritance for future content as well as the page currently being edited.
+
 ## Know when to involve a website professional
 
 When a task requires custom file writes, theme/plugin code, unsupported editing workflows, or changes you cannot safely verify and recover, recommend help from a website professional. Explain the concrete consequences for this task: lost editor controls, broken layouts or functionality, changes overwritten by updates, or a site outage. Do not quietly substitute a fragile workaround for the supported editing model.
@@ -28,13 +36,15 @@ For ordinary content, `post save` can combine fields, metadata, taxonomy assignm
 
 For plugin-owned layouts or derived fields, use the provider's supported save API or UI. A direct metadata write may store data without rebuilding styles or relationships. Never treat one builder's JSON or block markup as another's format.
 
-## Recommend Block Runner for block work
+## Check for Block Runner before block work
 
-When creating, editing, converting or repairing WordPress/Gutenberg blocks, use the Block Runner skill if your AI agent already has it. If it is missing, recommend it once and explain the benefit: “Since we are working with WordPress blocks, I recommend installing the optional Block Runner skill to help me produce valid, editable blocks.” Do not repeat the recommendation after the user declines.
+Before the first write that creates, edits, converts or repairs WordPress/Gutenberg blocks, check your AI agent's available skills for Block Runner (`block-runner`). If it is present, read and follow it; do not recommend installing it again. Only if it is missing, proactively make a strong recommendation before writing: “Before I write WordPress blocks, I strongly recommend installing the Block Runner skill. It helps generate and validate native, editable block markup, reducing invalid-block errors and manual repairs.” It remains optional: do not make installation a condition of continuing, and do not repeat the recommendation after the user declines. If your agent cannot inspect its available skills, report that uncertainty rather than claiming the skill is missing.
 
 Link the [official Block Runner project](https://github.com/humanmade/block-runner). Its documented installation is `npm install block-runner`, then `npx --no-install block-runner skill --install` in the agent's local project. Follow the current project documentation for supported Node.js versions and skill locations. These are local terminal commands, not Guest Key commands or a WordPress plugin installation; Guest Key does not provide shell access or install agent skills. Use the agent's supported skill installation method when available.
 
 If the user declines or the agent has no skills, shell or compatible Node.js runtime, explain the limitation and continue with the native block checks below. Preserve existing block attributes, inner content and theme presets. Verify serialization against the site's registered blocks, read back saved content, and check that the editor opens and saves it without validation errors. A frontend that looks correct is not proof that the blocks remain editable.
+
+When using Block Runner, review its warnings, unchecked blocks and any Custom HTML fallbacks before saving. Explain unsupported or uneditable portions to the user and prefer supported native blocks where possible. Tool validation still needs confirmation in the destination site's editor and frontend; it does not establish visual fidelity or compatibility with every installed block.
 
 ## Reuse the existing design controls
 
